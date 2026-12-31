@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Para Daya ♡</title>
+    <style>
+        :root {
+            --fondo: #F4E9DF;
+            --tarjeta: rgba(255, 251, 247, 0.92);
+            --texto-principal: #713E49;
+            --acento: #855C60;
+            --borde-suave: rgba(133, 92, 96, 0.25);
+            --sobre-cuerpo: #EBD8C8;
+            --sobre-solapa: #DFC3AE;
+            --sobre-borde: #C9A38A;
+            --sello: #9E4759;
+            --sello-hover: #823646;
+            --sombra: 0 18px 45px rgba(113, 62, 73, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--fondo);
+            color: var(--texto-principal);
+            line-height: 1.75;
+            overflow-x: hidden;
+        }
+
+        body.bloqueado {
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Canvas de fuegos artificiales en segundo plano */
+        #fuegos {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* =========================
+           PANTALLA DEL SOBRE CERRADO
+           ========================= */
+        #pantalla-sobre {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #FAF2EB 0%, var(--fondo) 65%, #E6D2C1 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+            transition: opacity 0.9s ease, visibility 0.9s ease;
+        }
+
+        #pantalla-sobre.oculto {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .sobre-wrapper {
+            position: relative;
+            width: min(360px, 90vw);
+            height: min(240px, 60vw);
+            perspective: 1000px;
+            animation: flotar-suave 4s ease-in-out infinite;
+        }
+
+        .sobre-wrapper.abierto {
+            animation: none;
+        }
+
+        .sobre {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: var(--sobre-cuerpo);
+            border-radius: 10px;
+            box-shadow: 0 22px 50px rgba(113, 62, 73, 0.22);
+            border: 1px solid var(--sobre-borde);
+        }
+
+        /* Interior del sobre (hoja asomándose) */
+        .sobre-carta-interior {
+            position: absolute;
+            left: 7%;
+            right: 7%;
+            bottom: 8%;
+            height: 82%;
+            background: #FFFDF9;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 12px;
+            color: var(--texto-principal);
+            box-shadow: 0 4px 12px rgba(113, 62, 73, 0.1);
+            z-index: 1;
+            transition: transform 0.9s ease 0.25s;
+        }
+
+        .sobre-wrapper.abierto .sobre-carta-interior {
+            transform: translateY(-48%);
+        }
+
+        /* Laterales y base del sobre */
+        .sobre-frente {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+
+        .sobre-frente::before,
+        .sobre-frente::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        .sobre-frente::before {
+            background: #E7D0BE;
+            clip-path: polygon(0 0, 50% 54%, 0 100%);
+        }
+
+        .sobre-frente::after {
+            background: #E3C9B5;
+            clip-path: polygon(100% 0, 50% 54%, 100% 100%);
+        }
+
+        .sobre-base {
+            position: absolute;
+            inset: 0;
+            background: var(--sobre-cuerpo);
+            clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+            z-index: 4;
+            border-radius: 0 0 10px 10px;
+            pointer-events: none;
+        }
+
+        /* Solapa superior */
+        .sobre-solapa {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 58%;
+            background: var(--sobre-solapa);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            transform-origin: top center;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.1s linear 0.35s;
+            z-index: 5;
+            border-radius: 10px 10px 0 0;
+            filter: drop-shadow(0 4px 6px rgba(113, 62, 73, 0.15));
+        }
+
+        .sobre-wrapper.abierto .sobre-solapa {
+            transform: rotateX(180deg);
+            z-index: 0;
+        }
+
+        /* Sello de corazón interactivo */
+        .sello-corazon {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            border: 3px solid #F7E8DE;
+            background: radial-gradient(circle at 35% 30%, #BD5B6F, var(--sello));
+            color: #FFF7F2;
+            font-size: 30px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 8px 20px rgba(113, 62, 73, 0.38);
+            transition: transform 0.25s ease, opacity 0.4s ease, background 0.25s ease;
+            animation: latido 1.8s ease-in-out infinite;
+        }
+
+        .sello-corazon:hover {
+            background: radial-gradient(circle at 35% 30%, #C86377, var(--sello-hover));
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .sobre-wrapper.abierto .sello-corazon {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.4);
+            pointer-events: none;
+            animation: none;
+        }
+
+        .sobre-indicacion {
+            margin-top: 28px;
+            color: var(--acento);
+            font-size: 1rem;
+            text-align: center;
+            opacity: 0.9;
+            animation: parpadeo-suave 2.4s ease-in-out infinite;
+        }
+
+        /* =========================
+           CONTENEDOR PRINCIPAL CARTA
+           ========================= */
+        .pagina {
+            position: relative;
+            z-index: 2;
+            max-width: 780px;
+            margin: 48px auto;
+            padding: 0 18px;
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.9s ease 0.2s, transform 0.9s ease 0.2s;
+        }
+
+        .pagina.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .carta-contenedor {
+            background: var(--tarjeta);
+            border: 1px solid var(--borde-suave);
+            border-radius: 24px;
+            padding: 46px 40px;
+            box-shadow: var(--sombra);
+            backdrop-filter: blur(4px);
+        }
+
+        /* Encabezado */
+        .encabezado {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .encabezado h1 {
+            color: var(--texto-principal);
+            margin: 0 0 8px;
+            font-size: 2.2rem;
+            animation: flotar-suave 5s ease-in-out infinite;
+        }
+
+        .encabezado h3 {
+            color: var(--acento);
+            margin: 0 0 14px;
+            font-weight: normal;
+        }
+
+        .adorno {
+            color: var(--acento);
+            text-align: center;
+            letter-spacing: 6px;
+            font-size: 1.2rem;
+            margin: 22px 0;
+            animation: flotar-suave 4.2s ease-in-out infinite;
+        }
+
+        .linea-divisoria {
+            border: none;
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--acento), transparent);
+            width: 75%;
+            margin: 24px auto;
+        }
+
+        .linea-divisoria.corta {
+            width: 50%;
+        }
+
+        .subtitulo-centro {
+            text-align: center;
+            color: var(--texto-principal);
+            margin: 28px 0 20px;
+        }
+
+        /* Bloques de la carta */
+        .bloque-carta {
+            margin: 18px 0;
+        }
+
+        .bloque-carta p {
+            color: var(--texto-principal);
+            margin: 0 0 18px;
+            font-size: 1.05rem;
+            text-align: left;
+        }
+
+        .saludo {
+            font-size: 1.15rem;
+            margin-bottom: 14px !important;
+        }
+
+        .destacado {
+            background: rgba(244, 233, 223, 0.6);
+            border-left: 4px solid var(--acento);
+            padding: 18px 22px;
+            border-radius: 0 14px 14px 0;
+            margin: 24px 0;
+        }
+
+        /* =========================
+           CARRUSEL GOOGLE DRIVE
+           ========================= */
+        .carrusel-seccion {
+            margin: 34px 0;
+            padding: 22px 18px;
+            background: rgba(244, 233, 223, 0.52);
+            border: 1px solid var(--borde-suave);
+            border-radius: 18px;
+            text-align: center;
+        }
+
+        .carrusel {
+            position: relative;
+            max-width: 560px;
+            margin: 0 auto;
+            overflow: hidden;
+            border-radius: 14px;
+            background: #EDE0D4;
+            box-shadow: 0 10px 26px rgba(113, 62, 73, 0.14);
+        }
+
+        .carrusel-pista {
+            display: flex;
+            transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .carrusel-slide {
+            min-width: 100%;
+            aspect-ratio: 4 / 3;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #EDE0D4;
+        }
+
+        .carrusel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .carrusel-pie {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 10px 14px;
+            background: linear-gradient(to top, rgba(113, 62, 73, 0.78), transparent);
+            color: #FFF8F3;
+            font-size: 0.92rem;
+            text-align: center;
+        }
+
+        .carrusel-fallback {
+            padding: 28px 22px;
+            color: var(--acento);
+            font-size: 0.95rem;
+            line-height: 1.55;
+            text-align: center;
+        }
+
+        .carrusel-fallback a {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: var(--texto-principal);
+            color: #FFF8F3;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .carrusel-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 251, 247, 0.88);
+            color: var(--texto-principal);
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(113, 62, 73, 0.2);
+            transition: background 0.2s ease, transform 0.2s ease;
+            z-index: 2;
+        }
+
+        .carrusel-btn:hover {
+            background: #FFFFFF;
+            transform: translateY(-50%) scale(1.08);
+        }
+
+        .carrusel-btn.anterior { left: 10px; }
+        .carrusel-btn.siguiente { right: 10px; }
+
+        .carrusel-puntos {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .carrusel-punto {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(133, 92, 96, 0.35);
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .carrusel-punto.activo {
+            background: var(--texto-principal);
+            transform: scale(1.25);
+        }
+
+        /* Despedida / Footer */
+        .despedida {
+            text-align: center;
+            margin-top: 26px;
+        }
+
+        .despedida h2 {
+            color: var(--texto-principal);
+            margin: 12px 0;
+        }
+
+        .despedida h3 {
+            color: var(--acento);
+            margin: 10px 0 18px;
+        }
+
+        .despedida p {
+            color: var(--acento);
+            margin: 22px 0 6px;
+        }
+
+        .despedida h1 {
+            color: var(--texto-principal);
+            margin: 6px 0 18px;
+            font-size: 2.1rem;
+        }
+
+        /* =========================
+           ANIMACIONES GENERALES
+           ========================= */
+        .revelar {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .revelar.en-vista {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes latido {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.09); }
+        }
+
+        @keyframes flotar-suave {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        @keyframes parpadeo-suave {
+            0%, 100% { opacity: 0.65; }
+            50% { opacity: 1; }
+        }
+
+        /* Adaptación para celular */
+        @media (max-width: 600px) {
+            .pagina {
+                margin: 20px auto;
+                padding: 0 12px;
+            }
+
+            .carta-contenedor {
+                padding: 30px 20px;
+                border-radius: 18px;
+            }
+
+            .encabezado h1 {
+                font-size: 1.8rem;
+            }
+
+            .sello-corazon {
+                width: 58px;
+                height: 58px;
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+<body class="bloqueado">
+
+    <!-- Lienzo para los cohetes artificiales -->
+    <canvas id="fuegos"></canvas>
+
+    <!-- PANTALLA INICIAL: SOBRE CERRADO -->
+    <div id="pantalla-sobre" role="dialog" aria-label="Sobre cerrado para Daya">
+        <div class="sobre-wrapper" id="sobreWrapper">
+            <div class="sobre">
+                <div class="sobre-carta-interior">
+                    <strong>Para Daya ♡</strong>
+                    <span>Un recuerdo especial de mi 2026</span>
+                </div>
+                <div class="sobre-frente"></div>
+                <div class="sobre-base"></div>
+                <div class="sobre-solapa"></div>
+                <button class="sello-corazon" id="btnAbrir" type="button" aria-label="Abrir sobre">
+                    💗
+                </button>
+            </div>
+        </div>
+        <p class="sobre-indicacion">Toca el corazón para abrir tu carta</p>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL DE LA PÁGINA -->
+    <main class="pagina" id="paginaPrincipal">
+        <article class="carta-contenedor">
+
+            <header class="encabezado revelar">
+                <h1>♡ Para Daya ♡</h1>
+                <h3>Un recuerdo especial de mi 2026</h3>
+                <p class="adorno">🌷 ✨ 🌷 ✨ 🌷</p>
+                <hr class="linea-divisoria">
+                <h2 class="subtitulo-centro">Una cartita para ti...</h2>
+            </header>
+
+            <section class="bloque-carta">
+                <p class="saludo revelar"><b>Daya 🥹</b></p>
+
+                <p class="revelar">
+                    Quiero agradecerte por estar siempre para mí.
+                    A pesar de todo, te quiero muchísimo, de verdad,
+                    un montón. Gracias por compartir conmigo cada día,
+                    tanto los buenos como los malos, por confiar en mí
+                    y permitirme ser parte de tu vida.
+                </p>
+
+                <p class="revelar">
+                    También quiero pedirte perdón si alguna vez te hice
+                    sentir mal o si hice algo que te lastimó. Nunca ha
+                    sido mi intención, no quiero lastimarte y mucho
+                    menos verte mal.
+                </p>
+
+                <div class="revelar">
+                    <h2 class="subtitulo-centro">ERES UNA MUJER MARAVILLOSA ♡</h2>
+                </div>
+
+                <p class="revelar">
+                    Y quiero que nunca lo olvides. Sé que puedes con todo,
+                    incluso con esas situaciones difíciles que a veces
+                    nos toca afrontar.
+                </p>
+
+                <p class="revelar">
+                    Gracias por volver a sentarte junto a mí, por dejarme
+                    acercarme nuevamente a ti, por volver a darme tu
+                    manita. Gracias por ir a comprar conmigo, por salir
+                    a comer, por divertirnos y por regalarme tantos
+                    momentos bonitos.
+                </p>
+
+                <p class="revelar">
+                    Gracias por escucharme, apoyarme y estar ahí para mí.
+                    Quizás no soy la mejor persona ni la mejor amiga,
+                    pero quiero ofrecerte siempre una amistad sincera,
+                    mi cariño y sobre todo mi confianza.
+                </p>
+
+                <p class="revelar">
+                    No sabes cuánto agradezco que este año nos haya
+                    permitido volver a compartir tantas cositas.
+                    Espero que sepas lo importante que eres para mí
+                    y que, sin importar las circunstancias, te quiero
+                    muchísimo.
+                </p>
+            </section>
+
+            <!-- CARRUSEL DE IMÁGENES (GOOGLE DRIVE) -->
+            <section class="carrusel-seccion revelar" aria-label="Galería de recuerdos">
+                <div class="carrusel" id="carrusel">
+                    <div class="carrusel-pista" id="carruselPista"></div>
+                    <button class="carrusel-btn anterior" id="btnAnterior" type="button" aria-label="Foto anterior">‹</button>
+                    <button class="carrusel-btn siguiente" id="btnSiguiente" type="button" aria-label="Foto siguiente">›</button>
+                </div>
+                <div class="carrusel-puntos" id="carruselPuntos"></div>
+            </section>
+
+            <div class="adorno revelar">🌷 ✨ 🌷</div>
+
+            <section class="bloque-carta destacado revelar">
+                <p>
+                    Quiero que sepas que todo esto te lo digo y lo hago
+                    porque quiero que tengas presente cuánto te quiero
+                    y lo importante que eres para mí. No espero nada
+                    a cambio, simplemente quiero que sepas que te
+                    aprecio muchísimo y que mi cariño y amistad hacia
+                    ti son sinceros.
+                </p>
+
+                <p style="margin-bottom: 0;">
+                    Me alegra muchísimo haber coincidido otra vez
+                    y tenerte en mi vida y en mi 2026. Espero que
+                    este año nos regale muchos más momentos juntas.
+                </p>
+            </section>
+
+            <footer class="despedida revelar" id="seccionFinal">
+                <hr class="linea-divisoria">
+
+                <h2>Gracias por todo, Daya.</h2>
+                <h3>Te quiero muchísimo. 🥹💗</h3>
+                <h2>¡Feliz Año Nuevo! ✨💖</h2>
+
+                <p>Con muchísimo cariño,</p>
+                <h1>Pamela ♡</h1>
+
+                <hr class="linea-divisoria corta">
+            </footer>
+
+        </article>
+    </main>
+
+    <script>
+        /* =========================================================
+           1. CONFIGURACIÓN DEL CARRUSEL (ENLACES DE GOOGLE DRIVE)
+           Requisito: en Drive pon "Cualquier persona con el enlace".
+           ========================================================= */
+        const fotosDrive = [
+            {
+                url: "https://drive.google.com/file/d/1lcg108xLlgNc6szAbR0vTcd4c61--gT6/view?usp=drive_link",
+                texto: "Un bonito recuerdo juntas"
+            },
+            {
+                url: "https://drive.google.com/file/d/1GW-PaN9cOjqC6WFTbTKN3f0VqJrpZRm0/view?usp=drive_link",
+                texto: "Otro momento especial"
+            },
+            {
+                url: "https://drive.google.com/file/d/1N5RKng0AES_bavkMUENE_eqUQe_QAHDB/view?usp=drive_link",
+                texto: "Un bonito recuerdo juntas"
+            },
+            {
+                url: "https://drive.google.com/file/d/1XKnh2NS_8qqhKxRE8L8_9CyebMy5XsSr/view?usp=drive_link",
+                texto: "Otro momento especial"
+            },
+            {
+                url: "https://drive.google.com/file/d/1ozRzFf2OzUg9Nbt_M-jXdo3AoZqWJCA3/view?usp=drive_link",
+                texto: "Un bonito recuerdo juntas"
+            },
+            {
+                url: "https://drive.google.com/file/d/1yvgyB17omQkv6O-Dl8uxbn4QOz1BFW2b/view?usp=drive_link",
+                texto: "Un bonito recuerdo juntas"
+            },
+            {
+                url: "https://drive.google.com/file/d/1vpLp41MuixYHCmnXxRa9DgCcLDHfcja8/view?usp=drive_link",
+                texto: "Otro momento especial"
+            }
+        ];
+
+        function extraerIdDrive(enlace) {
+            if (!enlace) return null;
+            const limpio = enlace.trim();
+            const coincidenciaPath = limpio.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (coincidenciaPath) return coincidenciaPath[1];
+            const coincidenciaQuery = limpio.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (coincidenciaQuery) return coincidenciaQuery[1];
+            return null;
+        }
+
+        function obtenerUrlsRespaldo(enlace) {
+            const id = extraerIdDrive(enlace);
+            if (!id) return [enlace.trim()];
+            return [
+                `https://lh3.googleusercontent.com/d/${id}=w1000`,
+                `https://drive.google.com/thumbnail?id=${id}&sz=w1000`,
+                `https://drive.google.com/uc?export=view&id=${id}`
+            ];
+        }
+
+        const pista = document.getElementById("carruselPista");
+        const puntosContenedor = document.getElementById("carruselPuntos");
+        const btnAnterior = document.getElementById("btnAnterior");
+        const btnSiguiente = document.getElementById("btnSiguiente");
+        let indiceActual = 0;
+
+        function crearSlide(foto, i) {
+            const slide = document.createElement("div");
+            slide.className = "carrusel-slide";
+
+            const urls = obtenerUrlsRespaldo(foto.url);
+            let intento = 0;
+
+            const img = document.createElement("img");
+            img.alt = foto.texto || "Recuerdo " + (i + 1);
+            img.setAttribute("referrerpolicy", "no-referrer");
+            img.decoding = "async";
+            img.src = urls[0];
+
+            img.addEventListener("error", () => {
+                intento += 1;
+                if (intento < urls.length) {
+                    img.src = urls[intento];
+                } else {
+                    slide.innerHTML = `
+                        <div class="carrusel-fallback">
+                            🌷 No se pudo cargar esta foto en este visor.<br>
+                            Ábrela en Chrome/Safari o asegúrate de que el enlace en Drive sea público.
+                            <br>
+                            <a href="${foto.url}" target="_blank" rel="noopener noreferrer">Ver foto</a>
+                        </div>
+                    `;
+                }
+            });
+
+            slide.appendChild(img);
+
+            if (foto.texto) {
+                const pie = document.createElement("div");
+                pie.className = "carrusel-pie";
+                pie.textContent = foto.texto;
+                slide.appendChild(pie);
+            }
+
+            return slide;
+        }
+
+        function inicializarCarrusel() {
+            if (fotosDrive.length === 0) {
+                btnAnterior.style.display = "none";
+                btnSiguiente.style.display = "none";
+                return;
+            }
+
+            pista.innerHTML = "";
+            fotosDrive.forEach((foto, i) => {
+                pista.appendChild(crearSlide(foto, i));
+            });
+
+            if (fotosDrive.length > 1) {
+                puntosContenedor.innerHTML = fotosDrive.map((_, i) => `
+                    <button class="carrusel-punto ${i === 0 ? "activo" : ""}" type="button" aria-label="Ir a foto ${i + 1}" data-indice="${i}"></button>
+                `).join("");
+
+                puntosContenedor.querySelectorAll(".carrusel-punto").forEach(punto => {
+                    punto.addEventListener("click", () => {
+                        irAFoto(Number(punto.dataset.indice));
+                    });
+                });
+            } else {
+                btnAnterior.style.display = "none";
+                btnSiguiente.style.display = "none";
+            }
+        }
+
+        function irAFoto(nuevoIndice) {
+            if (fotosDrive.length === 0) return;
+            indiceActual = (nuevoIndice + fotosDrive.length) % fotosDrive.length;
+            pista.style.transform = `translateX(-${indiceActual * 100}%)`;
+
+            puntosContenedor.querySelectorAll(".carrusel-punto").forEach((punto, i) => {
+                punto.classList.toggle("activo", i === indiceActual);
+            });
+        }
+
+        btnAnterior.addEventListener("click", () => irAFoto(indiceActual - 1));
+        btnSiguiente.addEventListener("click", () => irAFoto(indiceActual + 1));
+
+        inicializarCarrusel();
+
+        /* =========================================================
+           2. APERTURA DEL SOBRE CON EL SELLO DE CORAZÓN
+           ========================================================= */
+        const btnAbrir = document.getElementById("btnAbrir");
+        const sobreWrapper = document.getElementById("sobreWrapper");
+        const pantallaSobre = document.getElementById("pantalla-sobre");
+        const paginaPrincipal = document.getElementById("paginaPrincipal");
+        let cartaAbierta = false;
+
+        btnAbrir.addEventListener("click", () => {
+            if (cartaAbierta) return;
+            cartaAbierta = true;
+
+            sobreWrapper.classList.add("abierto");
+
+            setTimeout(() => {
+                pantallaSobre.classList.add("oculto");
+                document.body.classList.remove("bloqueado");
+                paginaPrincipal.classList.add("visible");
+                observarElementos();
+                lanzarRafaga(3);
+            }, 950);
+        });
+
+        /* =========================================================
+           3. ANIMACIONES DE APARICIÓN AL BAJAR (SCROLL REVEAL)
+           ========================================================= */
+        function observarElementos() {
+            const elementos = document.querySelectorAll(".revelar");
+            const observador = new IntersectionObserver((entradas) => {
+                entradas.forEach(entrada => {
+                    if (entrada.isIntersecting) {
+                        entrada.target.classList.add("en-vista");
+                    }
+                });
+            }, {
+                threshold: 0.14
+            });
+
+            elementos.forEach(el => observador.observe(el));
+        }
+
+        /* =========================================================
+           4. COHETES / FUEGOS ARTIFICIALES AL HACER SCROLL
+           ========================================================= */
+        const canvas = document.getElementById("fuegos");
+        const ctx = canvas.getContext("2d");
+        let ancho = canvas.width = window.innerWidth;
+        let alto = canvas.height = window.innerHeight;
+
+        const colores = [
+            "#D48A94", "#E6B89C", "#F2C6DE",
+            "#9E4759", "#E5B567", "#FFFFFF"
+        ];
+
+        let cohetes = [];
+        let particulas = [];
+        let ultimoDisparo = 0;
+        let rafagaFinalHecha = false;
+
+        window.addEventListener("resize", () => {
+            ancho = canvas.width = window.innerWidth;
+            alto = canvas.height = window.innerHeight;
+        });
+
+        class Cohete {
+            constructor(xObjetivo, yObjetivo) {
+                this.x = xObjetivo ?? (ancho * 0.15 + Math.random() * ancho * 0.7);
+                this.y = alto + 10;
+                this.yObjetivo = yObjetivo ?? (alto * 0.16 + Math.random() * alto * 0.34);
+                this.velocidad = 7 + Math.random() * 3.5;
+                this.color = colores[Math.floor(Math.random() * colores.length)];
+                this.estallado = false;
+            }
+
+            actualizar() {
+                this.y -= this.velocidad;
+                if (this.y <= this.yObjetivo) {
+                    this.estallar();
+                    this.estallado = true;
+                }
+            }
+
+            dibujar() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            estallar() {
+                const cantidad = 38 + Math.floor(Math.random() * 20);
+                for (let i = 0; i < cantidad; i++) {
+                    particulas.push(new Particula(this.x, this.y, this.color));
+                }
+            }
+        }
+
+        class Particula {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                const angulo = Math.random() * Math.PI * 2;
+                const rapidez = 1.5 + Math.random() * 4.5;
+                this.vx = Math.cos(angulo) * rapidez;
+                this.vy = Math.sin(angulo) * rapidez;
+                this.vida = 1;
+                this.decaer = 0.014 + Math.random() * 0.012;
+                this.gravedad = 0.055;
+                this.color = color;
+                this.tamano = 2 + Math.random() * 1.8;
+            }
+
+            actualizar() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravedad;
+                this.vx *= 0.985;
+                this.vida -= this.decaer;
+            }
+
+            dibujar() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(this.vida, 0);
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.tamano, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function lanzarRafaga(cantidad = 2) {
+            for (let i = 0; i < cantidad; i++) {
+                setTimeout(() => {
+                    cohetes.push(new Cohete());
+                }, i * 240);
+            }
+        }
+
+        function animarFuegos() {
+            ctx.clearRect(0, 0, ancho, alto);
+
+            cohetes = cohetes.filter(c => !c.estallado);
+            cohetes.forEach(c => {
+                c.actualizar();
+                c.dibujar();
+            });
+
+            particulas = particulas.filter(p => p.vida > 0);
+            particulas.forEach(p => {
+                p.actualizar();
+                p.dibujar();
+            });
+
+            requestAnimationFrame(animarFuegos);
+        }
+
+        animarFuegos();
+
+        // Dispara cohetes suavemente al bajar por la página
+        window.addEventListener("scroll", () => {
+            if (!cartaAbierta) return;
+
+            const ahora = Date.now();
+            if (ahora - ultimoDisparo > 650) {
+                cohetes.push(new Cohete());
+                ultimoDisparo = ahora;
+            }
+
+            const cercaDelFinal = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 120);
+            if (cercaDelFinal && !rafagaFinalHecha) {
+                rafagaFinalHecha = true;
+                lanzarRafaga(5);
+            } else if (!cercaDelFinal) {
+                rafagaFinalHecha = false;
+            }
+        }, { passive: true });
+    </script>
+
+</body>
+</html>
